@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Depósito - NINI</title>
+<style>
+body{font-family:Arial;background:#f2f2f2;margin:0;padding:15px}
+h1{color:#d32f2f;margin:0}
+p{color:#666}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.card{background:white;padding:15px;border-radius:10px;flex:1;min-width:120px;box-shadow:0 2px 5px #0001;text-align:center}
+.card b{font-size:24px;display:block}
+input{width:100%;padding:12px;border-radius:8px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
+table{width:100%;background:white;border-collapse:collapse;margin-top:15px;border-radius:10px;overflow:hidden}
+th{background:#d32f2f;color:white;padding:10px;text-align:left}
+td{padding:10px;border-bottom:1px solid #eee}
+.bajo{color:red;font-weight:bold}
+.ok{color:green;font-weight:bold}
+select{padding:8px;border-radius:6px}
+</style>
+</head>
+<body>
+<h1>NINI - DEPÓSITO</h1>
+<p>Panel de Stock - LP y Salón</p>
+
+<div class="cards">
+<div class="card"><span>Total Productos</span><b id="total">0</b></div>
+<div class="card"><span>Stock Total</span><b id="stockTotal">0</b></div>
+<div class="card"><span>Stock Bajo</span><b id="bajo" style="color:red">0</b></div>
+</div>
+
+<input type="text" id="buscador" placeholder="🔍 Buscar producto o código...">
+<br><br>
+<select id="filtro">
+<option value="TODOS">Todos los depósitos</option>
+<option value="LP">CD La Plata</option>
+<option value="SALON">Salón</option>
+</select>
+
+<table>
+<thead><tr><th>Código</th><th>Producto</th><th>Depósito</th><th>Stock</th><th>Estado</th></tr></thead>
+<tbody id="tabla"></tbody>
+</table>
+
+<script>
+let datos=[
+{cod:"1001",prod:"Leche Entera 1L",dep:"LP",stock:450},
+{cod:"1002",prod:"Yerba 1kg",dep:"LP",stock:120},
+{cod:"1003",prod:"Fideos Tallarín 500g",dep:"SALON",stock:25},
+{cod:"1004",prod:"Aceite Girasol 900ml",dep:"LP",stock:300},
+{cod:"1005",prod:"Azúcar 1kg",dep:"SALON",stock:8},
+{cod:"1006",prod:"Harina 000 1kg",dep:"LP",stock:210},
+];
+function dibujar(){
+let b=document.getElementById("buscador").value.toLowerCase();
+let f=document.getElementById("filtro").value;
+let tbody=document.getElementById("tabla"); tbody.innerHTML="";
+let totalStock=0, bajos=0, cont=0;
+datos.forEach(d=>{
+if((f=="TODOS"||d.dep==f) && (d.prod.toLowerCase().includes(b)||d.cod.includes(b))){
+cont++; totalStock+=d.stock;
+let estado=d.stock<30 ? '<span class="bajo">BAJO</span>' : '<span class="ok">OK</span>';
+if(d.stock<30) bajos++;
+tbody.innerHTML+=`<tr><td>${d.cod}</td><td>${d.prod}</td><td>${d.dep}</td><td>${d.stock}</td><td>${estado}</td></tr>`;
+}
+});
+document.getElementById("total").innerText=cont;
+document.getElementById("stockTotal").innerText=totalStock;
+document.getElementById("bajo").innerText=bajos;
+}
+document.getElementById("buscador").addEventListener("input",dibujar);
+document.getElementById("filtro").addEventListener("change",dibujar);
+dibujar();
+</script>
+</body>
+</html>
