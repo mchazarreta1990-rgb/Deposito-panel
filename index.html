@@ -53,6 +53,7 @@ function render(f){
   let filt=datos.filter(d=> (d.codigo+' '+d.desc+' '+d.estado).toLowerCase().includes(f));
   filt.sort((a,b)=>b.cajas - a.cajas);
   let tc=0, tp=0;
+  filt.forEach(d=>{tc+=d.cajas; tp+=d.pallets;});
   document.getElementById('tProd').textContent=filt.length.toLocaleString('es-AR');
   document.getElementById('tCajas').textContent=Math.round(tc).toLocaleString('es-AR');
   document.getElementById('tPallets').textContent=Math.round(tp).toLocaleString('es-AR');
