@@ -4,12 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Panel Depósito</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:15px}
 h1{font-size:22px;margin:0 0 5px}
 .cards{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
-.card{background:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.1);flex:1;min-width:130px}
-.card b{font-size:22px;display:block}
+.card{background:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);flex:1;min-width:130px}
+.card span{font-size:13px;color:#666}
+.card b{font-size:24px;display:block;margin-top:4px}
+.box{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);margin:15px 0}
+.box h2{font-size:16px;margin:0 0 10px}
 input{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:16px;box-sizing:border-box}
 table{width:100%;border-collapse:collapse;background:#fff;margin-top:12px;border-radius:10px;overflow:hidden}
 th{background:#111;color:#fff;padding:10px;text-align:left;font-size:13px}
@@ -24,26 +28,26 @@ td{padding:9px 10px;border-bottom:1px solid #eee;font-size:14px}
 <div class="card"><span>Total Cajas</span><b id="tCajas">0</b></div>
 <div class="card"><span>Total Pallets</span><b id="tPallets">0</b></div>
 </div>
+
+<div class="box">
+<h2>📊 Top 10 productos con más cajas</h2>
+<canvas id="grafico" height="220"></canvas>
+</div>
+
 <input id="busc" placeholder="🔍 Buscar por código, descripción o estado...">
 <table>
 <thead><tr><th>Código</th><th>Descripción</th><th>Estado</th><th>Cajas</th><th>Pallets</th></tr></thead>
 <tbody id="tbody"></tbody>
 </table>
 <script>
-let datos=[];
+let datos=[]; let miGrafico=null;
 function parseNum(v){ if(!v) return 0; let s=String(v).replace(/"/g,'').trim(); if(s.includes(',')){ s=s.replace(/\./g,'').replace(',','.'); } return parseFloat(s)||0; }
 fetch('stock.csv').then(r=>r.text()).then(txt=>{
   let lineas=txt.split(/\r?\n/).filter(l=>l.trim()!=='');
   for(let i=1;i<lineas.length;i++){
     let c=lineas[i].split(';');
     if(c.length<18) continue;
-    datos.push({
-      codigo:c[2].replace(/"/g,'').trim(),
-      desc:c[3].replace(/"/g,'').trim(),
-      estado:c[4].replace(/"/g,'').trim(),
-      cajas:parseNum(c[14]),
-      pallets:parseNum(c[16])
-    });
+    datos.push({codigo:c[2].replace(/"/g,'').trim(), desc:c[3].replace(/"/g,'').trim(), estado:c[4].replace(/"/g,'').trim(), cajas:parseNum(c[14]), pallets:parseNum(c[16])});
   }
   document.getElementById('info').textContent='Actualizado: '+datos.length+' productos cargados';
   render('');
@@ -58,6 +62,14 @@ function render(f){
   document.getElementById('tCajas').textContent=Math.round(tc).toLocaleString('es-AR');
   document.getElementById('tPallets').textContent=Math.round(tp).toLocaleString('es-AR');
   document.getElementById('tbody').innerHTML=filt.slice(0,1000).map(d=>`<tr><td>${d.codigo}</td><td>${d.desc}</td><td>${d.estado}</td><td>${Math.round(d.cajas).toLocaleString('es-AR')}</td><td>${d.pallets.toLocaleString('es-AR',{maximumFractionDigits:2})}</td></tr>`).join('');
+  // grafico top 10
+  let top=filt.slice(0,10);
+  if(miGrafico) miGrafico.destroy();
+  miGrafico=new Chart(document.getElementById('grafico'),{
+    type:'bar',
+    data:{labels:top.map(d=>d.desc.substring(0,25)), datasets:[{label:'Cajas', data:top.map(d=>Math.round(d.cajas)), backgroundColor:'#2563eb'}]},
+    options:{indexAxis:'y', responsive:true, plugins:{legend:{display:false}}}
+  });
 }
 document.getElementById('busc').addEventListener('input',e=>render(e.target.value));
 </script>
