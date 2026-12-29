@@ -3,71 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Depósito - NINI</title>
+<title>Panel Depósito</title>
 <style>
-body{font-family:Arial;background:#f2f2f2;margin:0;padding:15px}
-h1{color:#d32f2f;margin:0} p{color:#666}
+body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:15px}
+h1{font-size:22px;margin:0 0 5px}
 .cards{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
-.card{background:white;padding:15px;border-radius:10px;flex:1;min-width:110px;text-align:center}
+.card{background:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.1);flex:1;min-width:130px}
 .card b{font-size:22px;display:block}
-input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #ccc;font-size:16px;box-sizing:border-box;margin-bottom:10px}
-table{width:100%;background:white;border-collapse:collapse}
-th{background:#d32f2f;color:white;padding:10px;text-align:left;font-size:13px}
-td{padding:10px;border-bottom:1px solid #eee;font-size:13px}
-#estado{padding:10px;background:#fff3cd;border-radius:8px;margin-bottom:10px}
+input{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:16px;box-sizing:border-box}
+table{width:100%;border-collapse:collapse;background:#fff;margin-top:12px;border-radius:10px;overflow:hidden}
+th{background:#111;color:#fff;padding:10px;text-align:left;font-size:13px}
+td{padding:9px 10px;border-bottom:1px solid #eee;font-size:14px}
 </style>
 </head>
 <body>
-<h1>NINI - DEPÓSITO</h1>
-<p>Stock masivo - se actualiza con stock.csv</p>
-<div id="estado">Cargando stock...</div>
+<h1>📦 Panel Depósito</h1>
+<div id="info">Cargando...</div>
 <div class="cards">
-<div class="card"><span>Productos</span><b id="total">-</b></div>
-<div class="card"><span>Unidades Disp.</span><b id="stockTotal">-</b></div>
+<div class="card"><span>Productos</span><b id="tProd">0</b></div>
+<div class="card"><span>Total Cajas</span><b id="tCajas">0</b></div>
+<div class="card"><span>Total Pallets</span><b id="tPallets">0</b></div>
 </div>
-<input type="text" id="buscador" placeholder="🔍 Buscar por código o descripción...">
-<select id="filtro"><option value="TODOS">Todas las ubicaciones</option></select>
-<table><thead><tr><th>Código</th><th>Descripción</th><th>Ubic.</th><th>Cajas</th><th>Unid. Disp.</th></tr></thead><tbody id="tabla"></tbody></table>
+<input id="busc" placeholder="🔍 Buscar por código, descripción o estado...">
+<table>
+<thead><tr><th>Código</th><th>Descripción</th><th>Estado</th><th>Cajas</th><th>Pallets</th></tr></thead>
+<tbody id="tbody"></tbody>
+</table>
 <script>
 let datos=[];
-async function cargar(){
-try{
-let r=await fetch('stock.csv'); let t=await r.text();
-let lineas=t.split('\n');
-let sep=lineas[0].includes(';')?';':',';
-for(let i=1;i<lineas.length;i++){
-let c=lineas[i].split(sep); if(c.length<5) continue;
-let cod=(c[0]||'').trim(); let desc=(c[1]||'').trim();
-let ubic=(c[2]||'').trim(); let cajas=parseFloat((c[3]||'0').replace(/"/g,''))||0;
-let disp=parseInt((c[4]||'0').replace(/"/g,''))||0;
-if(!cod) continue;
-datos.push({cod,prod:desc,ubic,cajas,disp});
+function parseNum(v){ if(!v) return 0; return parseFloat(String(v).replace(/"/g,'').replace(/\./g,'').replace(',','.'))||0; }
+fetch('stock.csv').then(r=>r.text()).then(txt=>{
+  let lineas=txt.split(/\r?\n/).filter(l=>l.trim()!=='');
+  // salta encabezado
+  for(let i=1;i<lineas.length;i++){
+    let c=lineas[i].split(';');
+    if(c.length<5) c=lineas[i].split(',');
+    if(!c[0]) continue;
+    datos.push({
+      codigo:c[0].replace(/"/g,'').trim(),
+      desc:c[1].replace(/"/g,'').trim(),
+      estado:c[2].replace(/"/g,'').trim(),
+      cajas:parseNum(c[3]),
+      pallets:parseNum(c[4])
+    });
+  }
+  document.getElementById('info').textContent='Actualizado: '+datos.length+' productos cargados';
+  render('');
+});
+function render(f){
+  f=f.toLowerCase();
+  let filt=datos.filter(d=> (d.codigo+d.desc+d.estado).toLowerCase().includes(f));
+  let tc=0, tp=0;
+  filt.forEach(d=>{tc+=d.cajas; tp+=d.pallets;});
+  document.getElementById('tProd').textContent=filt.length.toLocaleString('es-AR');
+  document.getElementById('tCajas').textContent=Math.round(tc).toLocaleString('es-AR');
+  document.getElementById('tPallets').textContent=Math.round(tp).toLocaleString('es-AR');
+  document.getElementById('tbody').innerHTML=filt.slice(0,1000).map(d=>`<tr><td>${d.codigo}</td><td>${d.desc}</td><td>${d.estado}</td><td>${Math.round(d.cajas).toLocaleString('es-AR')}</td><td>${Math.round(d.pallets).toLocaleString('es-AR')}</td></tr>`).join('');
 }
-document.getElementById('estado').innerText='✅ '+datos.length+' productos cargados';
-let ubics=[...new Set(datos.map(d=>d.ubic))].sort();
-let sel=document.getElementById('filtro');
-ubics.forEach(u=>{let o=document.createElement('option');o.value=u;o.innerText=u;sel.appendChild(o);});
-dibujar();
-}catch(e){document.getElementById('estado').innerText='❌ No encontré stock.csv - subilo al repo';}
-}
-function dibujar(){
-let b=document.getElementById('buscador').value.toLowerCase();
-let f=document.getElementById('filtro').value;
-let tb=document.getElementById('tabla'); tb.innerHTML='';
-let tot=0,cont=0;
-for(let d of datos){
-if((f=='TODOS'||d.ubic==f)&&(d.prod.toLowerCase().includes(b)||d.cod.includes(b))){
-cont++; tot+=d.disp;
-tb.innerHTML+=`<tr><td>${d.cod}</td><td>${d.prod}</td><td>${d.ubic}</td><td>${d.cajas}</td><td>${d.disp.toLocaleString('es-AR')}</td></tr>`;
-if(cont>=200) break;
-}
-}
-document.getElementById('total').innerText=cont;
-document.getElementById('stockTotal').innerText=tot.toLocaleString('es-AR');
-}
-document.getElementById('buscador').addEventListener('input',dibujar);
-document.getElementById('filtro').addEventListener('change',dibujar);
-cargar();
+document.getElementById('busc').addEventListener('input',e=>render(e.target.value));
 </script>
 </body>
 </html>
