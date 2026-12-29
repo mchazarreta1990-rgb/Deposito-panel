@@ -67,8 +67,7 @@ function render(f){
   document.getElementById('tbody').innerHTML=filt.slice(0,1000).map(d=>`<tr><td>${d.codigo}</td><td>${d.desc}</td><td>${d.estado}</td><td>${Math.round(d.cajas).toLocaleString('es-AR')}</td><td>${d.pallets.toLocaleString('es-AR',{maximumFractionDigits:2})}</td></tr>`).join('');
   let top=filt.slice(0,10);
   if(miGrafico) miGrafico.destroy();
-  miGrafico=new Chart(document.getElementById('grafico'),{type:'bar',data:{labels:top.map(d=>d.desc.slice(0,[STRIPPED] datasets:[{label:'Cajas', data:top.map(d=>Math.round(d.cajas)), backgroundColor:'#2563eb'}]}, options:{indexAxis:'y', responsive:true, plugins:{legend:{display:false}}}});
-  // donut por estado
+  miGrafico=new Chart(document.getElementById('grafico'),{type:'bar',data:{labels:top.map(d=>d.desc), datasets:[{label:'Cajas', data:top.map(d=>Math.round(d.cajas)), backgroundColor:'#2563eb'}]}, options:{indexAxis:'y', responsive:true, plugins:{legend:{display:false}}}});
   let porEstado={};
   filt.forEach(d=>{ porEstado[d.estado]=(porEstado[d.estado]||0)+d.cajas; });
   let estados=Object.entries(porEstado).sort((a,b)=>b[1]-a[1]).slice(0,6);
