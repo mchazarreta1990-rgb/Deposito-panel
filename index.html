@@ -36,13 +36,13 @@ fetch('stock.csv').then(r=>r.text()).then(txt=>{
   let lineas=txt.split(/\r?\n/).filter(l=>l.trim()!=='');
   for(let i=1;i<lineas.length;i++){
     let c=lineas[i].split(';');
-    if(c.length<15) continue;
+    if(c.length<18) continue;
     datos.push({
-      codigo:c[0].replace(/"/g,'').trim(),
-      desc:c[1].replace(/"/g,'').trim(),
-      estado:c[2].replace(/"/g,'').trim(),
-      cajas:parseNum(c[12]),
-      pallets:parseNum(c[14])
+      codigo:c[2].replace(/"/g,'').trim(),
+      desc:c[3].replace(/"/g,'').trim(),
+      estado:c[4].replace(/"/g,'').trim(),
+      cajas:parseNum(c[14]),
+      pallets:parseNum(c[16])
     });
   }
   document.getElementById('info').textContent='Actualizado: '+datos.length+' productos cargados';
@@ -56,7 +56,7 @@ function render(f){
   document.getElementById('tProd').textContent=filt.length.toLocaleString('es-AR');
   document.getElementById('tCajas').textContent=Math.round(tc).toLocaleString('es-AR');
   document.getElementById('tPallets').textContent=Math.round(tp).toLocaleString('es-AR');
-  document.getElementById('tbody').innerHTML=filt.slice(0,1000).map(d=>`<tr><td>${d.codigo}</td><td>${d.desc}</td><td>${d.estado}</td><td>${Math.round(d.cajas).toLocaleString('es-AR')}</td><td>${Math.round(d.pallets).toLocaleString('es-AR')}</td></tr>`).join('');
+  document.getElementById('tbody').innerHTML=filt.slice(0,1000).map(d=>`<tr><td>${d.codigo}</td><td>${d.desc}</td><td>${d.estado}</td><td>${Math.round(d.cajas).toLocaleString('es-AR')}</td><td>${d.pallets.toLocaleString('es-AR',{maximumFractionDigits:2})}</td></tr>`).join('');
 }
 document.getElementById('busc').addEventListener('input',e=>render(e.target.value));
 </script>
