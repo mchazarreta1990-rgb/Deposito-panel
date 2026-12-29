@@ -45,16 +45,17 @@ td{padding:9px 10px;border-bottom:1px solid #eee;font-size:14px}
 <script>
 let datos=[]; let miGrafico=null; let miDonut=null;
 function parseNum(v){ if(!v) return 0; let s=String(v).replace(/"/g,'').trim(); if(s.includes(',')){ s=s.replace(/\./g,'').replace(',','.'); } return parseFloat(s)||0; }
-fetch('stock.csv').then(r=>r.text()).then(txt=>{
+fetch('stock.csv?v=16').then(r=>{ if(!r.ok) throw new Error('No se encontró stock.csv'); return r.text(); }).then(txt=>{
   let lineas=txt.split(/\r?\n/).filter(l=>l.trim()!=='');
   for(let i=1;i<lineas.length;i++){
     let c=lineas[i].split(';');
     if(c.length<18) continue;
     datos.push({codigo:c[2].replace(/"/g,'').trim(), desc:c[3].replace(/"/g,'').trim(), estado:c[4].replace(/"/g,'').trim(), cajas:parseNum(c[14]), pallets:parseNum(c[16])});
   }
+  if(datos.length===0) throw new Error('CSV vacío o con otro formato');
   document.getElementById('info').textContent='Actualizado: '+datos.length+' productos cargados';
   render('');
-});
+}).catch(e=>{ document.getElementById('info').textContent='❌ Error: '+e.message+' - Revisá que stock.csv esté al lado de index.html'; });
 function render(f){
   f=f.toLowerCase();
   let filt=datos.filter(d=> (d.codigo+' '+d.desc+' '+d.estado).toLowerCase().includes(f));
